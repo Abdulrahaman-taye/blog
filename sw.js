@@ -1,91 +1,50 @@
-// Finance ISL Service Worker
-const CACHE_NAME = 'finance-isl-v3';
+// Blog Template - Service Worker (Stale-While-Revalidate for dynamic content)
+const STATIC_CACHE = 'fil-static-v1';
+const DYNAMIC_CACHE = 'fil-dynamic-v1';
 
-// Install Event
-self.addEventListener('install', (event) => {
-  console.log('[SW] Installing...');
+self.addEventListener('install', (e) => {
+  e.waitUntil(
+    caches.open(STATIC_CACHE).then(cache => {
+      return cache.addAll(['/', '/index.html', '/manifest.json']).catch(() => {});
+    })
+  );
   self.skipWaiting();
 });
 
-// Activate Event
-self.addEventListener('activate', (event) => {
-  console.log('[SW] Activating...');
-  event.waitUntil(
-    caches.keys().then((cacheNames) => {
-      return Promise.all(
-        cacheNames
-          .filter((name) => name !== CACHE_NAME)
-          .map((name) => {
-            console.log('[SW] Deleting old cache:', name);
-            return caches.delete(name);
-          })
-      );
-    })
+self.addEventListener('activate', (e) => {
+  e.waitUntil(
+    caches.keys().then(keys => Promise.all(
+      keys.filter(k => k !== STATIC_CACHE && k !== DYNAMIC_CACHE).map(k => caches.delete(k))
+    ))
   );
   self.clients.claim();
 });
 
-// Fetch Event - Network First for JSON, Cache First for static
-self.addEventListener('fetch', (event) => {
-  const { request } = event;
-  const url = new URL(request.url);
-  
-  // Skip non-GET and external requests
-  if (request.method !== 'GET' || url.origin !== self.location.origin) return;
-  
-  // JSON files - Network First (always try fresh data)
-  if (url.pathname.endsWith('.json')) {
-    event.respondWith(
-      fetch(request)
-        .then((response) => {
-          const clone = response.clone();
-          caches.open(CACHE_NAME).then(cache => cache.put(request, clone));
-          return response;
-        })
-        .catch(() => {
-          return caches.match(request).then(cached => {
-            return cached || new Response(
-              JSON.stringify({ error: 'Offline', message: 'Content not available offline' }),
-              { status: 503, headers: { 'Content-Type': 'application/json' } }
-            );
-          });
-        })
-    );
-    return;
-  }
-  
-  // Static assets (CSS, JS, images, icons) - Cache First
-  if (url.pathname.match(/\.(css|js|svg|png|jpg|jpeg|gif|webp|woff|woff2|ttf|eot|html)$/) || url.pathname === '/') {
-    event.respondWith(
-      caches.match(request).then((cached) => {
-        // Return cached and update in background
-        const fetchPromise = fetch(request).then((response) => {
-          const clone = response.clone();
-          caches.open(CACHE_NAME).then(cache => cache.put(request, clone));
-          return response;
+self.addEventListener('fetch', (e) => {
+  const url = new URL(e.request.url);
+  if (e.request.method !== 'GET' || url.origin !== self.location.origin) return;
+
+  // Static assets: Cache First
+  if (url.pathname.match(/\.(css|js|svg|png|jpg|jpeg|gif|webp|woff2?)$/)) {
+    e.respondWith(
+      caches.match(e.request).then(cached => {
+        const fetched = fetch(e.request).then(res => {
+          if (res.ok) { const c = res.clone(); caches.open(STATIC_CACHE).then(cache => cache.put(e.request, c)); }
+          return res;
         }).catch(() => cached);
-        
-        return cached || fetchPromise;
+        return cached || fetched;
       })
     );
     return;
   }
-  
-  // Default - Network First
-  event.respondWith(
-    fetch(request)
-      .then((response) => {
-        const clone = response.clone();
-        caches.open(CACHE_NAME).then(cache => cache.put(request, clone));
-        return response;
-      })
-      .catch(() => caches.match(request))
+
+  // HTML & API: Network First with cache fallback
+  e.respondWith(
+    fetch(e.request).then(res => {
+      if (res.ok) { const c = res.clone(); caches.open(DYNAMIC_CACHE).then(cache => cache.put(e.request, c)); }
+      return res;
+    }).catch(() => caches.match(e.request))
   );
 });
 
-// Message handling
-self.addEventListener('message', (event) => {
-  if (event.data && event.data.type === 'SKIP_WAITING') {
-    self.skipWaiting();
-  }
-});
+self.addEventListener('message', (e) => { if (e.data?.type === 'SKIP_WAITING') self.skipWaiting(); });

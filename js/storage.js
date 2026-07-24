@@ -1,111 +1,57 @@
-// Finance ISL - Storage Manager
-const StorageManager = {
-  PREFIX: 'financeISL_',
+// Blog Template - Local Storage with TTL
+const Store = {
+  P: 'fil_',
   
-  save(key, data) {
+  set(key, val, hours) {
     try {
-      localStorage.setItem(this.PREFIX + key, JSON.stringify({ data: data, ts: Date.now() }));
-      return true;
-    } catch (e) { return false; }
-  },
-  
-  load(key) {
-    try {
-      const item = localStorage.getItem(this.PREFIX + key);
-      if (!item) return null;
-      return JSON.parse(item).data;
-    } catch (e) { return null; }
-  },
-  
-  remove(key) {
-    try { localStorage.removeItem(this.PREFIX + key); } catch (e) {}
-  },
-  
-  cacheData(key, data, hours) {
-    if (!data) return;
-    try {
-      localStorage.setItem(this.PREFIX + 'cache_' + key, JSON.stringify({
-        data: data,
-        expiry: Date.now() + ((hours || 24) * 3600000)
-      }));
+      const ttl = hours ? Date.now() + hours * 3600000 : null;
+      localStorage.setItem(this.P + key, JSON.stringify({ v: val, t: ttl }));
     } catch (e) {}
   },
   
-  loadCachedData(key) {
+  get(key) {
     try {
-      const raw = localStorage.getItem(this.PREFIX + 'cache_' + key);
+      const raw = localStorage.getItem(this.P + key);
       if (!raw) return null;
-      const parsed = JSON.parse(raw);
-      if (Date.now() > parsed.expiry) {
-        localStorage.removeItem(this.PREFIX + 'cache_' + key);
-        return null;
-      }
-      return parsed.data;
+      const { v, t } = JSON.parse(raw);
+      if (t && Date.now() > t) { localStorage.removeItem(this.P + key); return null; }
+      return v;
     } catch (e) { return null; }
   },
   
-  loadPreferences() {
-    return this.load('prefs') || {
-      theme: 'light',
-      readPosts: [],
-      searchHistory: [],
-      manuallySetTheme: false
-    };
+  del(key) { try { localStorage.removeItem(this.P + key); } catch (e) {} },
+  
+  clear() {
+    try {
+      const keys = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k.startsWith(this.P)) keys.push(k);
+      }
+      keys.forEach(k => localStorage.removeItem(k));
+    } catch (e) {}
   },
   
-  savePreferences(prefs) {
-    this.save('prefs', prefs);
-  },
+  // Cache settings for 30 days
+  cacheSettings(data) { this.set('settings', data, 720); },
+  getSettings() { return this.get('settings'); },
   
-  saveLastVisited(route) {
-    const p = this.loadPreferences();
-    p.lastVisited = route;
-    this.savePreferences(p);
-  },
+  // Cache data with 24h TTL
+  cache(key, data) { this.set(key, data, 24); },
+  getCached(key) { return this.get(key); },
   
-  markAsRead(postId) {
-    const p = this.loadPreferences();
-    if (!p.readPosts.includes(postId)) {
-      p.readPosts.push(postId);
-      this.savePreferences(p);
-    }
-  },
+  // Theme preference (no expiry)
+  setTheme(t) { this.set('theme', t); },
+  getTheme() { return this.get('theme'); },
   
-  addSearchHistory(query) {
-    const p = this.loadPreferences();
-    p.searchHistory = [query, ...(p.searchHistory || []).filter(q => q !== query)].slice(0, 10);
-    this.savePreferences(p);
-  },
+  // Scroll positions
+  setScroll(page, pos) { this.set('scroll_' + page, pos); },
+  getScroll(page) { return this.get('scroll_' + page) || 0; },
   
-  saveScrollPosition(page, pos) {
-    const positions = this.load('scroll_pos') || {};
-    positions[page] = pos;
-    this.save('scroll_pos', positions);
+  // Read posts
+  markRead(id) {
+    const r = this.get('read') || [];
+    if (!r.includes(id)) { r.push(id); this.set('read', r); }
   },
-  
-  getScrollPosition(page) {
-    return (this.load('scroll_pos') || {})[page] || 0;
-  },
-  
-  saveTheme(theme) {
-    const p = this.loadPreferences();
-    p.theme = theme;
-    this.savePreferences(p);
-  },
-  
-  getTheme() {
-    return this.loadPreferences().theme || 'light';
-  },
-  
-  saveContactForm(data) {
-    const arr = this.load('contact_submissions') || [];
-    arr.push({ ...data, id: Date.now() });
-    this.save('contact_submissions', arr);
-  },
-  
-  saveNewsletterSubscriber(data) {
-    const arr = this.load('newsletter_subs') || [];
-    arr.push({ ...data, id: Date.now() });
-    this.save('newsletter_subs', arr);
-  }
+  isRead(id) { return (this.get('read') || []).includes(id); }
 };

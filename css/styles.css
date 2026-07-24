@@ -1,31 +1,31 @@
-/* Finance ISL - Main Stylesheet */
+/* Blog Template - Main Stylesheet */
 
 /* CSS Variables for Themes */
 :root {
   /* Light Theme (Default) */
-  --primary: #1a5632;
-  --primary-dark: #0f3d22;
-  --primary-light: #2d8a56;
-  --secondary: #2d8a56;
-  --accent: #d4af37;
-  --accent-dark: #b8941f;
-  --accent-light: #e6c54d;
+  --primary: #3b82f6;
+  --primary-dark: #1d4ed8;
+  --primary-light: #60a5fa;
+  --secondary: #60a5fa;
+  --accent: #f59e0b;
+  --accent-dark: #d97706;
+  --accent-light: #fbbf24;
   --background: #ffffff;
-  --background-alt: #f8f9fa;
+  --background-alt: #f8fafc;
   --surface: #ffffff;
-  --surface-alt: #f1f3f5;
-  --text: #1a1a1a;
-  --text-secondary: #666666;
-  --text-muted: #999999;
-  --border: #e0e0e0;
-  --border-light: #f0f0f0;
+  --surface-alt: #f1f5f9;
+  --text: #1e293b;
+  --text-secondary: #64748b;
+  --text-muted: #94a3b8;
+  --border: #e2e8f0;
+  --border-light: #f1f5f9;
   --shadow: rgba(0, 0, 0, 0.08);
   --shadow-md: rgba(0, 0, 0, 0.12);
   --shadow-lg: rgba(0, 0, 0, 0.16);
-  --success: #28a745;
-  --warning: #ffc107;
-  --error: #dc3545;
-  --info: #17a2b8;
+  --success: #10b981;
+  --warning: #f59e0b;
+  --error: #ef4444;
+  --info: #3b82f6;
   
   /* Typography */
   --font-primary: 'Segoe UI', system-ui, -apple-system, sans-serif;
@@ -62,10 +62,10 @@
 
 /* Dark Theme */
 [data-theme="dark"] {
-  --primary: #2d8a56;
-  --primary-dark: #1a5632;
-  --primary-light: #4ade80;
-  --secondary: #4ade80;
+  --primary: #60a5fa;
+  --primary-dark: #3b82f6;
+  --primary-light: #93c5fd;
+  --secondary: #93c5fd;
   --accent: #fbbf24;
   --accent-dark: #d97706;
   --accent-light: #fcd34d;
@@ -81,64 +81,10 @@
   --shadow: rgba(0, 0, 0, 0.3);
   --shadow-md: rgba(0, 0, 0, 0.4);
   --shadow-lg: rgba(0, 0, 0, 0.5);
-  --success: #4ade80;
+  --success: #34d399;
   --warning: #fbbf24;
   --error: #f87171;
-  --info: #38bdf8;
-}
-
-/* Green/Emerald Theme */
-[data-theme="green"] {
-  --primary: #065f46;
-  --primary-dark: #064e3b;
-  --primary-light: #059669;
-  --secondary: #059669;
-  --accent: #d97706;
-  --accent-dark: #b45309;
-  --accent-light: #f59e0b;
-  --background: #ecfdf5;
-  --background-alt: #d1fae5;
-  --surface: #ffffff;
-  --surface-alt: #d1fae5;
-  --text: #064e3b;
-  --text-secondary: #047857;
-  --text-muted: #059669;
-  --border: #a7f3d0;
-  --border-light: #d1fae5;
-  --shadow: rgba(6, 95, 70, 0.1);
-  --shadow-md: rgba(6, 95, 70, 0.15);
-  --shadow-lg: rgba(6, 95, 70, 0.2);
-  --success: #10b981;
-  --warning: #f59e0b;
-  --error: #ef4444;
-  --info: #06b6d4;
-}
-
-/* Gold/Warm Theme */
-[data-theme="gold"] {
-  --primary: #92400e;
-  --primary-dark: #78350f;
-  --primary-light: #b45309;
-  --secondary: #b45309;
-  --accent: #1a5632;
-  --accent-dark: #0f3d22;
-  --accent-light: #2d8a56;
-  --background: #fffbeb;
-  --background-alt: #fef3c7;
-  --surface: #ffffff;
-  --surface-alt: #fef3c7;
-  --text: #78350f;
-  --text-secondary: #92400e;
-  --text-muted: #b45309;
-  --border: #fde68a;
-  --border-light: #fef3c7;
-  --shadow: rgba(146, 64, 14, 0.1);
-  --shadow-md: rgba(146, 64, 14, 0.15);
-  --shadow-lg: rgba(146, 64, 14, 0.2);
-  --success: #84cc16;
-  --warning: #eab308;
-  --error: #dc2626;
-  --info: #2563eb;
+  --info: #60a5fa;
 }
 
 /* Reset and Base */
