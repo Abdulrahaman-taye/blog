@@ -137,6 +137,7 @@ const App = {
     Router.register('/post/:id', (p) => this.renderPost(p.id));
     Router.register('/cat/:cat', (p) => this.renderCategory(p.cat));
     Router.register('/cat/:cat/sub/:sub', (p) => this.renderSubtopic(p.cat, p.sub));
+    Router.register('/author/:id', (p) => this.renderAuthorPage(p.id));
     Router.register('/about', () => this.renderAbout());
     Router.register('/glossary', () => this.renderGlossary());
     Router.register('/faqs', () => this.renderFAQs());
@@ -184,22 +185,8 @@ const App = {
     if (!footer) return;
     const site = Content.getSite();
     const footerData = Content.getFooter();
-    const social = Content.getSocial();
     const contact = Content.getContact();
     const cats = Content.getVisibleCategories().filter(c => !['about'].includes(c.type));
-    
-    // Build social links HTML (only show when URL is set)
-    const socialPlatforms = [
-      { key: 'twitter', icon: 'twitter', label: 'Twitter' },
-      { key: 'facebook', icon: 'facebook', label: 'Facebook' },
-      { key: 'linkedin', icon: 'linkedin', label: 'LinkedIn' },
-      { key: 'instagram', icon: 'instagram', label: 'Instagram' },
-      { key: 'youtube', icon: 'youtube', label: 'YouTube' }
-    ];
-    const socialHtml = socialPlatforms
-      .filter(p => social[p.key] && social[p.key].trim())
-      .map(p => '<a href="' + social[p.key] + '" class="footer-social-link" target="_blank" rel="noopener" aria-label="' + p.label + '">' + this.icon(p.icon) + '</a>')
-      .join('');
     
     // Contact info HTML
     const contactHtml = contact.email ? '<p style="color:rgba(255,255,255,0.8);margin-bottom:8px;font-size:0.9rem">' + this.icon('mail') + ' <a href="mailto:' + contact.email + '" style="color:rgba(255,255,255,0.8)">' + contact.email + '</a></p>' : '';
@@ -209,7 +196,6 @@ const App = {
       '<div class="footer-section"><h3 class="footer-section-title">' + (site.name || 'Blog') + '</h3>' +
       '<p style="color:rgba(255,255,255,0.8);margin-bottom:16px;line-height:1.6">' + (site.description || '') + '</p>' +
       contactHtml +
-      (socialHtml ? '<div class="footer-social">' + socialHtml + '</div>' : '') +
       '</div>' +
       // Quick Links
       '<div class="footer-section"><h3 class="footer-section-title">Quick Links</h3><div class="footer-links">' +
@@ -231,9 +217,7 @@ const App = {
       '<input type="email" class="footer-newsletter-input" placeholder="Email" name="email" required>' +
       '<button type="submit" class="footer-newsletter-btn">Subscribe</button></form></div>' +
       '</div>' +
-      '<div class="footer-bottom"><p class="footer-copyright">' + (footerData.copyright || '') + '</p>' +
-      (socialHtml ? '<div class="footer-social">' + socialHtml + '</div>' : '') +
-      '</div></div>';
+      '<div class="footer-bottom"><p class="footer-copyright">' + (footerData.copyright || '') + '</p></div></div>';
   },
   
   // ===== PAGES =====
@@ -242,8 +226,13 @@ const App = {
     if (!el) return;
     const site = Content.getSite();
     const featured = Content.getFeaturedPosts();
-    const recent = Content.getRecentPosts(9);
-    const cats = Content.getVisibleCategories().filter(c => !['about'].includes(c.type));
+    // Filter out special category posts from recent
+    const specialTypes = ['downloads', 'glossary', 'faqs', 'about'];
+    const recent = Content.getRecentPosts(50).filter(p => {
+      const cat = Content.getCategory(p.category);
+      return cat && !specialTypes.includes(cat.type);
+    }).slice(0, 9);
+    const cats = Content.getVisibleCategories().filter(c => !specialTypes.includes(c.type));
     const heroStyle = site.hero_image ? ' style="background-image:url(\'' + site.hero_image + '\')"' : '';
     let html = '<section class="hero"' + heroStyle + '><div class="hero-content"><h1 class="hero-title">' + (site.hero_title || 'Welcome') + '</h1><p class="hero-subtitle">' + (site.hero_subtitle || '') + '</p><div class="hero-search"><input type="text" class="hero-search-input" placeholder="Search articles..." id="hero-search"><button class="hero-search-btn" onclick="App.heroSearch()">Search</button></div></div></section>';
     if (featured.length) {
@@ -258,7 +247,7 @@ const App = {
     const cat = Content.getCategory(post.category);
     const author = Content.getAuthor(post.author);
     const rt = Content.calcReadTime(post);
-    return '<article class="post-card' + (featured ? ' featured-post' : '') + '" onclick="App.go(\'/post/' + post.id + '\')"><div class="post-card-image"><img src="' + (post.featured_image || '') + '" alt="' + (post.featured_image_alt || post.title) + '" loading="lazy" onerror="this.style.display=\'none\'"><span class="post-card-category">' + (cat?.title || post.category) + '</span></div><div class="post-card-content"><div class="post-card-meta"><span>' + Content.fmtDate(post.published_date) + '</span><span>' + rt + '</span></div><h3 class="post-card-title">' + post.title + '</h3><p class="post-card-excerpt">' + (post.excerpt || '') + '</p><div class="post-card-footer"><div class="post-card-author"><div class="post-card-author-avatar">' + Content.initials(author?.name) + '</div><span class="post-card-author-name">' + (author?.name || '') + '</span></div><span class="post-card-reading-time">' + rt + '</span></div></div></article>';
+    return '<article class="post-card' + (featured ? ' featured-post' : '') + '" onclick="App.go(\'/post/' + post.id + '\')"><div class="post-card-image"><img src="' + (post.featured_image || '') + '" alt="' + (post.featured_image_alt || post.title) + '" loading="lazy" onerror="this.style.display=\'none\'"><span class="post-card-category">' + (cat?.title || post.category) + '</span></div><div class="post-card-content"><div class="post-card-meta"><span>' + Content.fmtDate(post.published_date) + '</span><span>' + rt + '</span></div><h3 class="post-card-title">' + post.title + '</h3><p class="post-card-excerpt">' + (post.excerpt || '') + '</p><div class="post-card-footer"><div class="post-card-author"><div class="post-card-author-avatar">' + Content.initials(author?.name) + '</div><span class="post-card-author-name" onclick="event.stopPropagation();App.go(\'/author/' + post.author + '\')">' + (author?.name || '') + '</span></div><span class="post-card-reading-time">' + rt + '</span></div></div></article>';
   },
   
   renderPost(id) {
@@ -272,7 +261,7 @@ const App = {
     const rt = Content.calcReadTime(post);
     const related = Content.getRelatedPosts(post.id, 3);
     Store.markRead(post.id);
-    el.innerHTML = '<article class="post-detail"><div class="post-detail-header"><nav class="post-detail-breadcrumb"><a href="#/" onclick="App.go(\'/\')">Home</a><span>/</span><a href="#/cat/' + post.category + '" onclick="App.go(\'/cat/' + post.category + '\')">' + (cat?.title || post.category) + '</a>' + (sub ? '<span>/</span><a href="#/cat/' + post.category + '/sub/' + post.subtopic + '" onclick="App.go(\'/cat/' + post.category + '/sub/' + post.subtopic + '\')">' + sub.title + '</a>' : '') + '</nav><h1 class="post-detail-title">' + post.title + '</h1><div class="post-detail-meta"><div class="post-detail-author"><div class="post-detail-author-avatar">' + Content.initials(author?.name) + '</div><div class="post-detail-author-info"><span class="post-detail-author-name">' + (author?.name || '') + '</span><span class="post-detail-author-role">' + (author?.bio || '') + '</span></div></div><span class="post-detail-date">' + Content.fmtDate(post.published_date) + '</span><span class="post-detail-reading-time">' + rt + '</span></div></div>' + (post.featured_image ? '<figure class="post-detail-featured-image"><img src="' + post.featured_image + '" alt="' + (post.featured_image_alt || '') + '" onerror="this.style.display=\'none\'"></figure>' : '') + '<div class="article-content">' + (post.content || '') + '</div>' + (post.tags?.length ? '<div class="post-detail-tags"><strong>Tags:</strong>' + post.tags.map(t => '<span class="post-detail-tag" onclick="App.searchTag(\'' + t + '\')">' + t + '</span>').join('') + '</div>' : '') + '<div class="share-section"><h3 class="share-section-title">Share</h3><div class="share-buttons"><button class="share-btn" onclick="App.share(\'twitter\')">' + this.icon('twitter') + '</button><button class="share-btn" onclick="App.share(\'facebook\')">' + this.icon('facebook') + '</button><button class="share-btn" onclick="App.share(\'linkedin\')">' + this.icon('linkedin') + '</button><button class="share-btn" onclick="App.copyLink()">' + this.icon('link') + '</button></div></div>' + (related.length ? '<div class="related-posts"><h2 class="related-posts-title">Related</h2><div class="related-posts-grid">' + related.map(p => this.card(p)).join('') + '</div></div>' : '') + '</article>';
+    el.innerHTML = '<article class="post-detail"><div class="post-detail-header"><nav class="post-detail-breadcrumb"><a href="#/" onclick="App.go(\'/\')">Home</a><span>/</span><a href="#/cat/' + post.category + '" onclick="App.go(\'/cat/' + post.category + '\')">' + (cat?.title || post.category) + '</a>' + (sub ? '<span>/</span><a href="#/cat/' + post.category + '/sub/' + post.subtopic + '" onclick="App.go(\'/cat/' + post.category + '/sub/' + post.subtopic + '\')">' + sub.title + '</a>' : '') + '</nav><h1 class="post-detail-title">' + post.title + '</h1><div class="post-detail-meta"><div class="post-detail-author" onclick="App.go(\'/author/' + post.author + '\')" style="cursor:pointer"><div class="post-detail-author-avatar">' + Content.initials(author?.name) + '</div><div class="post-detail-author-info"><span class="post-detail-author-name">' + (author?.name || '') + '</span><span class="post-detail-author-role">' + (author?.bio || '') + '</span></div></div><span class="post-detail-date">' + Content.fmtDate(post.published_date) + '</span><span class="post-detail-reading-time">' + rt + '</span></div></div>' + (post.featured_image ? '<figure class="post-detail-featured-image"><img src="' + post.featured_image + '" alt="' + (post.featured_image_alt || '') + '" onerror="this.style.display=\'none\'"></figure>' : '') + '<div class="article-content">' + (post.content || '') + '</div>' + (post.tags?.length ? '<div class="post-detail-tags"><strong>Tags:</strong>' + post.tags.map(t => '<span class="post-detail-tag" onclick="App.searchTag(\'' + t + '\')">' + t + '</span>').join('') + '</div>' : '') + '<div class="share-section"><h3 class="share-section-title">Share</h3><div class="share-buttons"><button class="share-btn" onclick="App.share(\'twitter\')">' + this.icon('twitter') + '</button><button class="share-btn" onclick="App.share(\'facebook\')">' + this.icon('facebook') + '</button><button class="share-btn" onclick="App.share(\'linkedin\')">' + this.icon('linkedin') + '</button><button class="share-btn" onclick="App.copyLink()">' + this.icon('link') + '</button></div></div>' + (related.length ? '<div class="related-posts"><h2 class="related-posts-title">Related</h2><div class="related-posts-grid">' + related.map(p => this.card(p)).join('') + '</div></div>' : '') + '</article>';
   },
   
   renderCategory(catId) {
@@ -297,6 +286,30 @@ const App = {
     el.innerHTML = '<section class="section"><div class="container"><div class="section-header"><nav class="post-detail-breadcrumb" style="justify-content:center;margin-bottom:16px"><a href="#/" onclick="App.go(\'/\')">Home</a><span>/</span><a href="#/cat/' + catId + '" onclick="App.go(\'/cat/' + catId + '\')">' + cat.title + '</a><span>/</span><span style="color:var(--text);font-weight:600">' + title + '</span></nav><h1 class="section-title">' + title + '</h1></div>' + (subs.length ? '<div class="category-filter" style="margin-bottom:32px"><button class="category-filter-btn" onclick="App.go(\'/cat/' + catId + '\')">All ' + cat.title + '</button>' + subs.map(s => '<button class="category-filter-btn' + (s.id === subId ? ' active' : '') + '" onclick="App.go(\'/cat/' + catId + '/sub/' + s.id + '\')">' + s.title + '</button>').join('') + '</div>' : '') + '<div class="posts-grid">' + (posts.length ? posts.map(p => this.card(p)).join('') : '<p style="text-align:center;color:var(--text-secondary);padding:48px 0;grid-column:1/-1">No articles yet.</p>') + '</div></div></section>';
   },
   
+  renderAuthorPage(authorId) {
+    const author = Content.getAuthor(authorId);
+    if (!author) { Router.handle(); return; }
+    const el = document.getElementById('main-content');
+    if (!el) return;
+    
+    const posts = Content.getPostsByAuthor(authorId);
+    const initials = Content.initials(author.name);
+    
+    el.innerHTML = '<section class="section"><div class="container">' +
+      '<div style="text-align:center;margin-bottom:48px;padding:40px 20px;background:var(--surface);border-radius:16px;box-shadow:0 2px 12px var(--shadow)">' +
+      '<div style="width:100px;height:100px;margin:0 auto 16px;border-radius:50%;background:var(--primary);color:white;display:flex;align-items:center;justify-content:center;font-size:2rem;font-weight:700">' + initials + '</div>' +
+      '<h1 style="font-size:1.75rem;margin-bottom:8px;color:var(--text)">' + author.name + '</h1>' +
+      (author.role ? '<p style="color:var(--primary);font-weight:600;margin-bottom:4px">' + author.role + '</p>' : '') +
+      (author.specialization ? '<p style="color:var(--text-secondary);font-size:0.9rem;margin-bottom:12px">' + author.specialization + '</p>' : '') +
+      (author.bio ? '<p style="color:var(--text-secondary);max-width:600px;margin:0 auto;line-height:1.7">' + author.bio + '</p>' : '') +
+      '<p style="margin-top:16px;color:var(--text-muted);font-size:0.9rem">' + posts.length + ' article' + (posts.length !== 1 ? 's' : '') + ' published</p>' +
+      '</div>' +
+      '<div class="section-header"><h2 class="section-title">Articles by ' + author.name + '</h2></div>' +
+      '<div class="posts-grid">' +
+      (posts.length ? posts.map(p => this.card(p)).join('') : '<p style="text-align:center;color:var(--text-secondary);padding:48px 0;grid-column:1/-1">No articles yet.</p>') +
+      '</div></div></section>';
+  },
+
   renderAbout() {
     const el = document.getElementById('main-content');
     if (!el) return;
@@ -309,14 +322,23 @@ const App = {
     if (!el) return;
     const grouped = Content.getGlossaryByLetter();
     const letters = Object.keys(grouped);
-    el.innerHTML = '<div class="glossary-container container"><div class="section-header"><h1 class="section-title">Glossary</h1><p class="section-subtitle">Terms and definitions</p></div><div class="glossary-search"><div class="glossary-search-icon">' + this.icon('search') + '</div><input type="text" class="glossary-search-input" placeholder="Search..." oninput="App.filterGlossary(this.value)"></div>' + (letters.length ? '<div class="glossary-letter-nav">' + letters.map(l => '<button class="glossary-letter-btn" onclick="document.getElementById(\'gl-\'+l).scrollIntoView({behavior:\'smooth\'})">' + l + '</button>').join('') + '</div>' : '') + '<div id="glossary-content">' + letters.map(letter => '<div class="glossary-group" id="gl-' + letter + '"><h2 class="glossary-group-title">' + letter + '</h2>' + grouped[letter].map(t => '<div class="glossary-item"><h3 class="glossary-item-term">' + t.word + '</h3><p class="glossary-item-definition">' + t.definition + '</p></div>').join('') + '</div>').join('') + '</div></div>';
+    el.innerHTML = '<div class="glossary-container container"><div class="section-header"><h1 class="section-title">Glossary</h1><p class="section-subtitle">Terms and definitions</p></div><div class="glossary-search"><div class="glossary-search-icon">' + this.icon('search') + '</div><input type="text" class="glossary-search-input" placeholder="Search terms..." oninput="App.filterGlossary(this.value)"></div>' + (letters.length ? '<div class="glossary-letter-nav">' + letters.map(letter => '<button class="glossary-letter-btn" onclick="App.scrollToLetter(\'' + letter + '\')">' + letter + '</button>').join('') + '</div>' : '') + '<div id="glossary-content">' + letters.map(letter => '<div class="glossary-group" id="gl-' + letter + '"><h2 class="glossary-group-title">' + letter + '</h2>' + grouped[letter].map(t => '<div class="glossary-item"><h3 class="glossary-item-term">' + t.word + '</h3><p class="glossary-item-definition">' + t.definition + '</p></div>').join('') + '</div>').join('') + '</div></div>';
   },
   
   renderFAQs() {
     const el = document.getElementById('main-content');
     if (!el) return;
     const faqs = Content.faqs;
-    el.innerHTML = '<div class="faqs-container container"><div class="section-header"><h1 class="section-title">FAQs</h1><p class="section-subtitle">Frequently asked questions</p></div>' + (faqs.length ? faqs.map(f => '<div class="faq-item"><div class="faq-question" onclick="App.toggleFAQ(this)"><span class="faq-question-text">' + f.question + '</span><span class="faq-question-icon">' + this.icon('chevron-down') + '</span></div><div class="faq-answer"><p>' + f.answer + '</p></div></div>').join('') : '<p style="text-align:center;color:var(--text-secondary);padding:48px">No FAQs yet.</p>') + '</div>';
+    el.innerHTML = '<div class="faqs-container container"><div class="section-header"><h1 class="section-title">FAQs</h1><p class="section-subtitle">Frequently asked questions</p></div><div class="glossary-search" style="margin-bottom:32px"><div class="glossary-search-icon">' + this.icon('search') + '</div><input type="text" class="glossary-search-input" placeholder="Search questions..." oninput="App.filterFAQs(this.value)"></div><div id="faqs-content">' + (faqs.length ? faqs.map(f => '<div class="faq-item"><div class="faq-question" onclick="App.toggleFAQ(this)"><span class="faq-question-text">' + f.question + '</span><span class="faq-question-icon">' + this.icon('chevron-down') + '</span></div><div class="faq-answer"><p>' + f.answer + '</p></div></div>').join('') : '<p style="text-align:center;color:var(--text-secondary);padding:48px">No FAQs yet.</p>') + '</div></div>';
+  },
+  
+  filterFAQs(q) {
+    const faqs = Content.faqs;
+    const filtered = q ? faqs.filter(f => f.question.toLowerCase().includes(q.toLowerCase())) : faqs;
+    const c = document.getElementById('faqs-content');
+    if (!c) return;
+    if (!filtered.length) { c.innerHTML = '<p style="text-align:center;color:var(--text-secondary);padding:48px">No questions found.</p>'; return; }
+    c.innerHTML = filtered.map(f => '<div class="faq-item"><div class="faq-question" onclick="App.toggleFAQ(this)"><span class="faq-question-text">' + f.question + '</span><span class="faq-question-icon">' + this.icon('chevron-down') + '</span></div><div class="faq-answer"><p>' + f.answer + '</p></div></div>').join('');
   },
   
   renderDownloads() {
@@ -378,10 +400,38 @@ const App = {
     c.innerHTML = results.length ? results.map(r => this.card(r.post)).join('') : '<p style="text-align:center;color:var(--text-secondary)">No results.</p>';
   },
   
-  filterHome(cat, btn) { document.querySelectorAll('.category-filter-btn').forEach(b => b.classList.remove('active')); btn?.classList.add('active'); const posts = cat === 'all' ? Content.getRecentPosts(9) : Content.getPostsByCategory(cat); const g = document.getElementById('home-posts'); if (g) g.innerHTML = posts.length ? posts.map(p => this.card(p)).join('') : '<p style="text-align:center;color:var(--text-secondary);padding:48px 0;grid-column:1/-1">No articles.</p>'; },
+  filterHome(cat, btn) {
+    document.querySelectorAll('.category-filter-btn').forEach(b => b.classList.remove('active'));
+    btn?.classList.add('active');
+    const specialTypes = ['downloads', 'glossary', 'faqs', 'about'];
+    let posts;
+    if (cat === 'all') {
+      posts = Content.getRecentPosts(50).filter(p => {
+        const c = Content.getCategory(p.category);
+        return c && !specialTypes.includes(c.type);
+      }).slice(0, 9);
+    } else {
+      posts = Content.getPostsByCategory(cat);
+    }
+    const g = document.getElementById('home-posts');
+    if (g) g.innerHTML = posts.length ? posts.map(p => this.card(p)).join('') : '<p style="text-align:center;color:var(--text-secondary);padding:48px 0;grid-column:1/-1">No articles.</p>';
+  },
   filterCat(catId, subId, btn) { document.querySelectorAll('.category-filter-btn').forEach(b => b.classList.remove('active')); btn?.classList.add('active'); const posts = subId === 'all' ? Content.getPostsByCategory(catId) : Content.getPostsBySubtopic(subId); const g = document.getElementById('cat-posts'); if (g) g.innerHTML = posts.length ? posts.map(p => this.card(p)).join('') : '<p style="text-align:center;color:var(--text-secondary);padding:48px 0;grid-column:1/-1">No articles.</p>'; },
   searchTag(tag) { this.openSearch(); const s = document.getElementById('search-input'); if (s) { s.value = tag; this.doSearch(tag); } },
-  filterGlossary(q) { const terms = q ? Content.glossary.filter(t => t.word.toLowerCase().includes(q.toLowerCase()) || t.definition.toLowerCase().includes(q.toLowerCase())) : Content.glossary; const c = document.getElementById('glossary-content'); if (!c) return; if (!terms.length) { c.innerHTML = '<p style="text-align:center;color:var(--text-secondary);padding:48px">No terms.</p>'; return; } const grouped = {}; terms.forEach(t => { const l = t.word[0].toUpperCase(); if (!grouped[l]) grouped[l] = []; grouped[l].push(t); }); c.innerHTML = Object.keys(grouped).sort().map(letter => '<div class="glossary-group" id="gl-' + letter + '"><h2 class="glossary-group-title">' + letter + '</h2>' + grouped[letter].map(t => '<div class="glossary-item"><h3 class="glossary-item-term">' + t.word + '</h3><p class="glossary-item-definition">' + t.definition + '</p></div>').join('') + '</div>').join(''); },
+  filterGlossary(q) {
+    const terms = q ? Content.glossary.filter(t => t.word.toLowerCase().includes(q.toLowerCase())) : Content.glossary;
+    const c = document.getElementById('glossary-content');
+    if (!c) return;
+    if (!terms.length) { c.innerHTML = '<p style="text-align:center;color:var(--text-secondary);padding:48px">No terms found.</p>'; return; }
+    const grouped = {};
+    terms.forEach(t => { const l = t.word[0].toUpperCase(); if (!grouped[l]) grouped[l] = []; grouped[l].push(t); });
+    c.innerHTML = Object.keys(grouped).sort().map(letter => '<div class="glossary-group" id="gl-' + letter + '"><h2 class="glossary-group-title">' + letter + '</h2>' + grouped[letter].map(t => '<div class="glossary-item"><h3 class="glossary-item-term">' + t.word + '</h3><p class="glossary-item-definition">' + t.definition + '</p></div>').join('') + '</div>').join('');
+  },
+  
+  scrollToLetter(letter) {
+    const el = document.getElementById('gl-' + letter);
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  },
   
   async sendContact(form) {
     const name = form.querySelector('[name="name"]')?.value.trim();

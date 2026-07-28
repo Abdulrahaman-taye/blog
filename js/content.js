@@ -95,18 +95,36 @@ const Content = {
   getAuthor(id) { return this.authors.find(a => a.id === id); },
   
   // Posts
-  getPublishedPosts() { return this.posts.filter(p => p.is_published); },
+  getPublishedPosts() {
+    return this.posts
+      .filter(p => p.is_published !== false)
+      .sort((a, b) => {
+        // Sort by created_at timestamp (most accurate), fall back to published_date
+        const da = a.created_at || a.published_date || '';
+        const db = b.created_at || b.published_date || '';
+        return da < db ? 1 : da > db ? -1 : 0;
+      });
+  },
   getPost(id) { return this.posts.find(p => p.id === id); },
-  getPostsByCategory(cat) { return this.getPublishedPosts().filter(p => p.category === cat); },
-  getPostsBySubtopic(sub) { return this.getPublishedPosts().filter(p => p.subtopic === sub); },
+  getPostsByCategory(cat) {
+    return this.getPublishedPosts().filter(p => p.category === cat);
+  },
+  getPostsBySubtopic(sub) {
+    return this.getPublishedPosts().filter(p => p.subtopic === sub);
+  },
+  getPostsByAuthor(authorId) {
+    return this.getPublishedPosts().filter(p => p.author === authorId);
+  },
   getFeaturedPosts() { return this.getPublishedPosts().filter(p => p.is_featured); },
   getRecentPosts(limit) {
-    return [...this.getPublishedPosts()].sort((a, b) => new Date(b.published_date) - new Date(a.published_date)).slice(0, limit || 9);
+    return this.getPublishedPosts().slice(0, limit || 9);
   },
   getRelatedPosts(postId, limit) {
     const post = this.getPost(postId);
     if (!post) return [];
-    return this.getPublishedPosts().filter(p => p.id !== postId && (p.category === post.category || p.subtopic === post.subtopic)).slice(0, limit || 3);
+    return this.getPublishedPosts()
+      .filter(p => p.id !== postId && (p.category === post.category || p.subtopic === post.subtopic))
+      .slice(0, limit || 3);
   },
   calcReadTime(post) {
     if (!post?.content) return '1 min';

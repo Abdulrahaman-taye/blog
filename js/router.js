@@ -54,6 +54,11 @@ const Router = {
       params.id = parts[1];
       return { route: '/post/:id', params };
     }
+    // Author: /author/:id
+    if (parts[0] === 'author' && parts.length >= 2) {
+      params.id = parts[1];
+      return { route: '/author/:id', params };
+    }
     // Static pages
     if (['about', 'glossary', 'faqs', 'downloads', 'search'].includes(parts[0])) {
       return { route: '/' + parts[0], params };
