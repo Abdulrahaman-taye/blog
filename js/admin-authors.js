@@ -23,53 +23,64 @@ function renderAuthors() {
 
 function gAu(n) { S.pages.authors = n; renderAuthors(); }
 
-async function editAuthor(id) { const a = await dbGet('authors', id); if (a) openAuthorForm(a); }
-function newAuthor() { openAuthorForm(null); }
+async function editAuthor(id) { const a = await dbGet('authors', id); if (a) openEditForm(a); }
+function newAuthor() { openNewForm(); }
 
-function openAuthorForm(a) {
-  const au = a || {};
-  const acctOpts = '<option value="author"' + ((au.account_type || 'author') === 'author' ? ' selected' : '') + '>Author</option>' +
-    '<option value="admin"' + (au.account_type === 'admin' ? ' selected' : '') + '>Admin</option>';
-  openModal('<h2>' + (a ? 'Edit' : 'New') + ' Author</h2>' +
-    (a ? '' : '<p style="font-size:.75rem;color:var(--t2);margin-bottom:16px">Enter a username. The author can log in without a password and set one later.</p>') +
-    '<div class="fg"><label>Username <span class="req">*</span></label><input class="fc" id="fa-username" value="' + (au.username || '') + '" ' + (a ? 'readonly style="background:#f1f5f9"' : '') + ' placeholder="e.g. john-doe"></div>' +
-    '<div class="fg"><label>Display Name</label><input class="fc" id="fa-name" value="' + (au.name || '') + '" placeholder="Defaults to username"></div>' +
-    '<div class="fg"><label>Email</label><input class="fc" type="email" id="fa-email" value="' + (au.real_email || '') + '" placeholder="Optional"></div>' +
-    '<div class="ir"><div class="fg"><label>Account Type</label><select class="fc" id="fa-acct">' + acctOpts + '</select></div>' +
-    '<div class="fg"><label>Status</label><select class="fc" id="fa-active"><option value="true"' + (au.is_active !== false ? ' selected' : '') + '>Active</option><option value="false"' + (au.is_active === false ? ' selected' : '') + '>Disabled</option></select></div></div>' +
-    uploadUI('fa-av', 'author-avatars', 'Avatar', au.avatar, 'image/*') +
-    '<div class="fg"><label>Bio</label><textarea class="fc" id="fa-bio">' + (au.bio || '') + '</textarea></div>' +
-    '<div class="ir"><div class="fg"><label>Role</label><input class="fc" id="fa-role" value="' + (au.role || '') + '"></div>' +
-    '<div class="fg"><label>Specialization</label><input class="fc" id="fa-spec" value="' + (au.specialization || '') + '"></div></div>' +
-    '<div class="m-act"><button class="btn btn-o" onclick="closeModal()">Cancel</button><button class="btn btn-p" onclick="saveAuthor()">Save</button></div>');
+// CREATE — only username + name
+function openNewForm() {
+  openModal('<h2>New Author</h2>' +
+    '<p style="font-size:.75rem;color:var(--t2);margin-bottom:16px">Enter a username and name. The author can log in without a password and set one later.</p>' +
+    '<div class="fg"><label>Username <span class="req">*</span></label><input class="fc" id="fa-username" placeholder="e.g. john-doe"></div>' +
+    '<div class="fg"><label>Display Name <span class="req">*</span></label><input class="fc" id="fa-name" placeholder="e.g. John Doe"></div>' +
+    '<div class="m-act"><button class="btn btn-o" onclick="closeModal()">Cancel</button><button class="btn btn-p" onclick="saveNewAuthor()">Create</button></div>');
 }
 
-async function saveAuthor() {
+async function saveNewAuthor() {
   const username = vR('fa-username', 'Username'); if (!username) return;
-  const existing = S.authors.find(a => a.username === username);
+  const name = vR('fa-name', 'Display Name'); if (!name) return;
+  const uname = username.toLowerCase().replace(/[^a-z0-9-_]/g, '-');
 
-  if (!existing) {
-    const { data, error } = await Auth.createAuthor(username);
-    if (error) { toast('Error: ' + error.message, 'err'); return; }
-    if (data?.user) {
-      await dbUpdate('authors', data.user.id, {
-        name: v('fa-name') || username, real_email: v('fa-email'), account_type: v('fa-acct'),
-        is_active: v('fa-active') !== 'false', avatar: getUploadUrl('fa-av'),
-        bio: v('fa-bio'), role: v('fa-role'), specialization: v('fa-spec')
-      });
-    }
-    toast('Author created!');
-  } else {
-    await dbUpdate('authors', existing.id, {
-      name: v('fa-name') || existing.name, real_email: v('fa-email'), account_type: v('fa-acct'),
-      is_active: v('fa-active') !== 'false', avatar: getUploadUrl('fa-av'),
-      bio: v('fa-bio'), role: v('fa-role'), specialization: v('fa-spec')
-    });
-    toast('Author updated!');
+  if (S.authors.find(a => a.username === uname)) { toast('Username already exists', 'err'); return; }
+
+  const { data, error } = await Auth.createAuthor(uname);
+  if (error) { toast('Error: ' + error.message, 'err'); return; }
+
+  if (data?.user) {
+    await dbUpdate('authors', data.user.id, { name: name });
   }
+
+  toast('Author created! Username: ' + uname);
   closeModal(); loadAuthors();
 }
 
+// EDIT — all fields
+async function openEditForm(a) {
+  const acctOpts = '<option value="author"' + (a.account_type === 'author' ? ' selected' : '') + '>Author</option>' +
+    '<option value="admin"' + (a.account_type === 'admin' ? ' selected' : '') + '>Admin</option>';
+  openModal('<h2>Edit Author</h2>' +
+    '<div class="fg"><label>Username</label><input class="fc" value="' + a.username + '" readonly style="background:#f1f5f9"></div>' +
+    '<div class="fg"><label>Display Name</label><input class="fc" id="fa-name" value="' + a.name + '"></div>' +
+    '<div class="fg"><label>Email</label><input class="fc" type="email" id="fa-email" value="' + (a.real_email || '') + '" placeholder="Optional"></div>' +
+    '<div class="ir"><div class="fg"><label>Account Type</label><select class="fc" id="fa-acct">' + acctOpts + '</select></div>' +
+    '<div class="fg"><label>Status</label><select class="fc" id="fa-active"><option value="true"' + (a.is_active !== false ? ' selected' : '') + '>Active</option><option value="false"' + (a.is_active === false ? ' selected' : '') + '>Disabled</option></select></div></div>' +
+    uploadUI('fa-av', 'author-avatars', 'Avatar', a.avatar, 'image/*') +
+    '<div class="fg"><label>Bio</label><textarea class="fc" id="fa-bio">' + (a.bio || '') + '</textarea></div>' +
+    '<div class="ir"><div class="fg"><label>Role</label><input class="fc" id="fa-role" value="' + (a.role || '') + '"></div>' +
+    '<div class="fg"><label>Specialization</label><input class="fc" id="fa-spec" value="' + (a.specialization || '') + '"></div></div>' +
+    '<div class="m-act"><button class="btn btn-o" onclick="closeModal()">Cancel</button><button class="btn btn-p" onclick="saveEditAuthor(\'' + a.id + '\')">Save</button></div>');
+}
+
+async function saveEditAuthor(id) {
+  await dbUpdate('authors', id, {
+    name: v('fa-name'), real_email: v('fa-email'), account_type: v('fa-acct'),
+    is_active: v('fa-active') !== 'false', avatar: getUploadUrl('fa-av'),
+    bio: v('fa-bio'), role: v('fa-role'), specialization: v('fa-spec')
+  });
+  toast('Author updated!');
+  closeModal(); loadAuthors();
+}
+
+// RESET PASSWORD
 function showResetPw(authorId, username) {
   openModal('<h2>Reset Password: ' + username + '</h2>' +
     '<p style="font-size:.75rem;color:var(--t2);margin-bottom:16px">Set a new password for this author.</p>' +

@@ -44,7 +44,15 @@ const Auth = {
 
   // LOGIN: if password_hash empty → login without password
   async signIn(username, password) {
-    const profile = await dbGetByCol('authors', 'username', username);
+    const uname = username.toLowerCase();
+    // Try exact match first, then case-insensitive
+    let profile = await dbGetByCol('authors', 'username', uname);
+    if (!profile) {
+      try {
+        const { data } = await S.db.from('authors').select('*').ilike('username', uname).limit(1).single();
+        profile = data || null;
+      } catch (e) {}
+    }
     if (!profile) return { error: { message: 'Author not found.' } };
     if (!profile.is_active) return { error: { message: 'Account is disabled.' } };
 
@@ -73,15 +81,16 @@ const Auth = {
   // CREATE AUTHOR — only username needed
   async createAuthor(username) {
     try {
+      const uname = username.toLowerCase().replace(/[^a-z0-9-_]/g, '-');
       const id = crypto.randomUUID ? crypto.randomUUID() :
         'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
           const r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16);
         });
       const { error } = await S.db.from('authors').upsert({
-        id, username, name: username, password_hash: '', account_type: 'author', is_active: true
+        id, username: uname, name: uname, password_hash: '', account_type: 'author', is_active: true
       });
       if (error) return { data: null, error: { message: error.message } };
-      return { data: { user: { id, username } }, error: null };
+      return { data: { user: { id, username: uname } }, error: null };
     } catch (e) { return { data: null, error: { message: e.message || String(e) } }; }
   },
 

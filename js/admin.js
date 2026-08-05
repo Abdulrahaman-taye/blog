@@ -41,7 +41,8 @@ async function handleSetup(e) {
   if (!username || !password || !name) { showLoginError('All fields required.'); return; }
   if (password.length < 6) { showLoginError('Min 6 characters.'); return; }
   hideLoginError();
-  const { data, error } = await Auth.createAuthor(username);
+  const uname = username.toLowerCase().replace(/[^a-z0-9-_]/g, '-');
+  const { data, error } = await Auth.createAuthor(uname);
   if (error) { showLoginError('Error: ' + error.message); return; }
   if (!data?.user) { showLoginError('Failed.'); return; }
   await S.db.from('authors').update({ account_type: 'admin', name: name, password_hash: await Auth.hashPassword(password) }).eq('id', data.user.id);
