@@ -1,6 +1,6 @@
 // Blog Template - Service Worker (Stale-While-Revalidate for dynamic content)
-const STATIC_CACHE = 'fil-static-v1';
-const DYNAMIC_CACHE = 'fil-dynamic-v1';
+const STATIC_CACHE = 'fil-static-v2';
+const DYNAMIC_CACHE = 'fil-dynamic-v2';
 
 self.addEventListener('install', (e) => {
   e.waitUntil(
